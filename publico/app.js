@@ -7,6 +7,16 @@ const ESTAGIO=['Em planejamento','Protótipo ou demonstração','Funciona e segu
 const CURTO={'Shop Telemedicina':'Shop Tele','Tele M3D Pro':'Tele M3D','CliniGraph 3D':'CliniGraph','lab.m3d.pro':'lab.m3d','Porteira Aberta':'Porteira','Contos & Contas':'Contos','TestForge AI':'TestForge','Médicos +Vagas':'+Vagas','Revalida INEP Prep':'Revalida INEP','MelodIA Orquestra':'MelodIA','Mobilidade multimodal':'Mobilidade','Wi-Fi Space Mapper':'Wi-Fi Mapper','Ágora filosófica':'Ágora','Ritmos do Mundo':'Ritmos'};
 let area=null,app=null,foco=null;
 
+/* ---------- ícones em 2D, para aparelhos sem 3D ---------- */
+const sem3d=()=>document.body.classList.contains('sem3d');
+function icone2d(p){const c=document.createElement('canvas'),u=8,x=c.getContext('2d');c.width=c.height=22*u+10;c.setAttribute('aria-hidden','true');if(!x)return c;
+  for(const [d,k] of[[8,.45],[0,1]])for(let i=0;i<484;i++){const ch=p.i.s[i];if(ch==='.')continue;const X=i%22*u+d,Y=(i/22|0)*u+d;x.fillStyle='#'+p.i.p[ch.charCodeAt(0)-97];x.fillRect(X,Y,u,u);
+    if(k<1){x.fillStyle='#0007';x.fillRect(X,Y,u,u)}else{x.fillStyle='#fff3';x.fillRect(X,Y,u,1.5);x.fillRect(X,Y,1.5,u);x.fillStyle='#0002';x.fillRect(X,Y+u-1.5,u,1.5);x.fillRect(X+u-1.5,Y,1.5,u)}}
+  return c}
+function icones2d(){if(!sem3d())return;document.querySelectorAll('#apps button').forEach((b,i)=>b.querySelector('canvas')||b.prepend(icone2d(area.apps[i])));
+  document.querySelectorAll('#ilhas button').forEach((b,k)=>{if(b.querySelector('canvas'))return;const d=document.createElement('div');d.className='mini';AREAS[k].apps.slice(0,6).forEach(p=>d.append(icone2d(p)));b.prepend(d)});
+  if(app&&!$('#quadro canvas'))$('#quadro .t').before(icone2d(app))}
+
 /* ---------- interface ---------- */
 $('#nav').innerHTML='<button data-a="">Mapa</button>'+AREAS.map(a=>`<button data-a="${a.id}">${a.c1}</button>`).join('')+(pub?'':'<button data-m>Conclusão</button>');
 $('#ilhas').innerHTML=AREAS.map(a=>`<button data-a="${a.id}"><span><b class="lg">${a.n}</b><b class="ct" aria-hidden="true">${a.c1}</b><small>${a.apps.length} apps${pub?'':` · ${a.p}%`}</small></span></button>`).join('');
@@ -18,14 +28,14 @@ function abreArea(id,semHash){fechaApp(true);area=AREAS.find(a=>a.id===id)||null
   document.body.style.setProperty('--c',area?.c||'#2a5be8');document.body.style.setProperty('--l',area?.l||'#6f97ff');
   $('#ilhas').hidden=!!area;$('#apps').hidden=!area;
   $('#apps').innerHTML=area?area.apps.map((p,i)=>`<button data-i="${i}" aria-label="${esc(p.n+(pub?'':', '+p.c+'% concluído')+'. '+p.t)}"><span>${esc(CURTO[p.n]||p.n)}${pub?'':`<i style="--p:${p.c}%"></i>`}</span></button>`).join(''):'';
-  fala();mundo?.vai();if(!semHash)history.replaceState(null,'',area?'#'+area.id:'#mapa')}
+  icones2d();fala();mundo?.vai();if(!semHash)history.replaceState(null,'',area?'#'+area.id:'#mapa')}
 function abreApp(p){if(area?.id!==p.a)abreArea(p.a);app=p;foco=p;const L=area.apps,q=$('#quadro');
   const link=p.u?`<a class="bt" href="${p.u}">${p.cl?(p.e?'Abrir no Claude':'Abrir o plano'):'Abrir o app'}</a>`:`<p>${p.off?`O endereço ${p.off} não abre com segurança hoje.`:'Ainda sem endereço público.'}</p>`;
   q.innerHTML=`<header><div><p class="area">${area.n}</p><h2 id="qn" tabindex="-1">${esc(p.n)}</h2></div><button class="x" data-x aria-label="Fechar quadro">✕</button></header>
   <p class="t">${esc(p.t)}</p><ul>${p.f.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>
   ${pub?'':`<div class="conc"><b>${p.c}%</b><span>${ESTAGIO[p.e]}</span><div class="eixos">${p.k.map((k,i)=>`<div><span>${EIXOS[i]}</span><i style="--p:${k}%"></i><em>${k}%</em></div>`).join('')}</div></div><p class="prox"><b>Próximo passo</b>${esc(p.x)}</p>`}
   <div class="pe">${link}<button class="bt" data-d="-1" aria-label="App anterior">◀</button><button class="bt" data-d="1" aria-label="Próximo app">▶</button></div>`;
-  q.hidden=false;document.body.classList.add('aberto');q.scrollTop=0;$('#fala').hidden=true;$('#apps').hidden=true;$('#qn').focus({preventScroll:true});mundo?.vai(true)}
+  q.hidden=false;document.body.classList.add('aberto');q.scrollTop=0;$('#fala').hidden=true;$('#apps').hidden=true;$('#qn').focus({preventScroll:true});icones2d();mundo?.vai(true)}
 function fechaApp(mudo){if(!app)return;const i=area.apps.indexOf(app);app=null;foco=null;$('#quadro').hidden=true;document.body.classList.remove('aberto');$('#fala').hidden=false;$('#apps').hidden=false;
   if(!mudo){fala();mundo?.vai();$(`#apps [data-i="${i}"]`)?.focus({preventScroll:true})}}
 addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -144,7 +154,7 @@ function criaMundo(){
   cv.addEventListener('click',()=>{if(app)mundo.pula(app)});
   function laco(ms){const dt=Math.min(.05,(ms-ant)/1000||0);if(ant&&ms-ant>45){if(++lento>40&&dpr>1){dpr=1;lento=0;tam()}}ant=ms;quadro(dt)}
   if(!window.__TESTE)R.setAnimationLoop(laco);
-  cv.addEventListener('webglcontextlost',()=>{document.body.classList.add('sem3d')});
+  cv.addEventListener('webglcontextlost',()=>{document.body.classList.add('sem3d');icones2d()});
   return{vai,quadro,pula(p){for(const I of ILH)for(const o of I.ic)if(o.p===p&&t-o.t0>1)o.t0=t},ilha(id){destaque=id;ILH.find(i=>i.a.id===id)?.ic.forEach((o,i)=>{o.t0=t+i*.05})}}
 }
 try{mundo=criaMundo()}catch(e){console.error(e);document.body.classList.add('sem3d')}
