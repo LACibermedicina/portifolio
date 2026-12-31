@@ -1,0 +1,64 @@
+# Testa e publica em portifolio.m3d.pro a cada push na main, no mesmo servidor dos outros apps m3d.pro.
+# Segredo: VPS_SSH_KEY (a mesma chave do appet). Sem ele aqui, só testa.
+# Também pode ser chamado por outro repositório que já tenha a chave (workflow_call).
+# Variáveis opcionais: VPS_HOST, VPS_USER, VPS_PORT, EMAIL_CERT.
+name: Publicar
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      VPS_SSH_KEY: { required: true }
+permissions:
+  contents: read
+concurrency:
+  group: publicar-portifolio
+  cancel-in-progress: false
+env:
+  SERVIDOR: ${{ vars.VPS_HOST || '159.223.22.82' }}
+  USUARIO: ${{ vars.VPS_USER || 'root' }}
+  PORTA_SSH: ${{ vars.VPS_PORT || '22' }}
+  DOMINIO: portifolio.m3d.pro
+  EMAIL_CERT: ${{ vars.EMAIL_CERT }}
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: LACibermedicina/portifolio
+          ref: main
+      - name: Testar
+        run: bash -n deploy/instalar.sh && bash testes/testar.sh
+      - name: Conferir chave e DNS
+        id: chave
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "::warning::Falta o segredo VPS_SSH_KEY: só os testes rodaram, nada foi publicado."; exit 0; }
+          IP=$(getent ahostsv4 "$DOMINIO" | awk 'NR==1{print $1}')
+          [ "$IP" = "$SERVIDOR" ] || { echo "::error::$DOMINIO aponta para ${IP:-lugar nenhum}, e o servidor é $SERVIDOR. Nada foi publicado."; exit 1; }
+          mkdir -p ~/.ssh; chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/vps; chmod 600 ~/.ssh/vps
+          for i in 1 2 3 4 5; do ssh-keyscan -t ed25519 -T 15 -p "$PORTA_SSH" "$SERVIDOR" >> ~/.ssh/known_hosts 2>/dev/null; [ -s ~/.ssh/known_hosts ] && break; sleep 20; done
+          [ -s ~/.ssh/known_hosts ] || { echo "::error::O servidor não respondeu por SSH."; exit 1; }
+          echo "SSH=ssh -i $HOME/.ssh/vps -p $PORTA_SSH -o ServerAliveInterval=30 -o ConnectTimeout=20 -o ControlMaster=auto -o ControlPath=$HOME/.ssh/c -o ControlPersist=600 $USUARIO@$SERVIDOR" >> "$GITHUB_ENV"
+          echo "SUDO=$([ "$USUARIO" = root ] || echo 'sudo -n')" >> "$GITHUB_ENV"
+          echo ok=1 >> "$GITHUB_OUTPUT"
+      - name: Copiar o app
+        if: steps.chave.outputs.ok
+        run: |
+          for i in 1 2 3 4 5 6; do $SSH true && break; [ "$i" = 6 ] && { echo "::error::O servidor recusou a conexão SSH. Nada foi alterado."; exit 1; }; sleep 35; done
+          # troca os arquivos só depois da cópia completa
+          tar czf - publico servidor deploy | $SSH "set -e; $SUDO mkdir -p /opt/portifolio; cd /opt/portifolio; $SUDO rm -rf .novo; $SUDO mkdir .novo; $SUDO tar xzf - --no-same-owner -C .novo; [ -s .novo/publico/index.html ] && [ -s .novo/deploy/instalar.sh ]; $SUDO rm -rf publico servidor deploy; $SUDO mv .novo/publico .novo/servidor .novo/deploy .; $SUDO rmdir .novo"
+      - name: Instalar, proxy reverso e HTTPS
+        if: steps.chave.outputs.ok
+        run: |
+          $SSH "$SUDO bash /opt/portifolio/deploy/instalar.sh --dominio '$DOMINIO' ${EMAIL_CERT:+--email '$EMAIL_CERT'}"
+      - name: Conferir de fora
+        if: steps.chave.outputs.ok
+        run: |
+          for i in 1 2 3 4 5 6; do curl -fsS --max-time 15 "https://$DOMINIO/api/saude" && exit 0; sleep 5; done
+          echo "::error::https://$DOMINIO ainda não abriu. Veja os avisos do passo anterior."; exit 1

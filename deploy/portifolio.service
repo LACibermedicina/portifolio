@@ -1,0 +1,18 @@
+[Unit]
+Description=Portifolio M3D
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+EnvironmentFile=/etc/portifolio.env
+ExecStart=/usr/bin/python3 -I __DIR__/servidor/servidor.py
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target
