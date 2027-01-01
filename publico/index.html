@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Projetos de apps M3D</title>
-<meta name="description" content="Os apps do laboratório M3D em um mundo voxel interativo: saúde, formação médica, aprendizagem, música, negócios e engenharia.">
+<meta name="description" content="Viaje de trem por um mundo voxel e conheça os apps do laboratório M3D na ordem em que nasceram.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3l12 6v14l-12 6-12-6V9z' fill='%23ffd23f'/%3E%3Cpath d='M16 15l12-6v14l-12 6z' fill='%23e0483b'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
@@ -13,10 +13,13 @@
 </header>
 <main>
   <canvas id="cena" aria-hidden="true"></canvas>
-  <div id="ilhas"></div>
   <div id="apps"></div>
-  <div id="fala" aria-live="polite"><p id="dica">Escolha uma ilha. Cada bloco é um app.</p></div>
 </main>
+<div id="pe">
+  <div id="fala"></div>
+  <div id="linha"><button id="toca" aria-label="Pausar viagem"></button>
+    <div id="trilho"><input id="tempo" type="range" min="0" step="0.1" aria-label="Linha do tempo"></div></div>
+</div>
 <aside id="quadro" role="dialog" aria-labelledby="qn" hidden></aside>
 <dialog id="metodo" aria-labelledby="mt"></dialog>
 <script src="dados.js"></script>

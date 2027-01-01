@@ -1,11 +1,11 @@
 # Portifólio M3D
 
-Mundo voxel interativo com os apps do ecossistema M3D, em seis ilhas. Endereço: https://portifolio.m3d.pro
+Viagem de trem em voxel pelos apps do ecossistema M3D, na ordem em que nasceram. Endereço: https://portifolio.m3d.pro
 
 | Pasta | Conteúdo |
 |---|---|
-| `publico/dados.js` | Os apps: nome, área, descrição, endereço e ícone de 22×22 |
-| `publico/app.js`, `estilo.css` | O mundo 3D, os rótulos e o quadro explicativo, sem etapa de build |
+| `publico/dados.js` | Os apps: nome, área, data, descrição, endereço e ícone de 22×22 |
+| `publico/app.js`, `estilo.css` | O mundo 3D, a linha do tempo e o quadro explicativo, sem etapa de build |
 | `publico/three.module.min.js` | three.js 0.170 (licença MIT) |
 | `servidor/servidor.py` | Servidor de arquivos em Python, sem dependências, só em `127.0.0.1` |
 | `deploy/` | Instalação na VPS: porta livre, serviço, proxy reverso e HTTPS |
